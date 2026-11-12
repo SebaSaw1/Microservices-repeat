@@ -1,4 +1,4 @@
 package pl.kurs.amount.model.dto;
 
-public record AmountDto(int sum, String instance) {
+public record AmountDto(long sum, String instance) {
 }

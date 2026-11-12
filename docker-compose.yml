@@ -1,0 +1,88 @@
+services:
+  discovery-service:
+    build:
+      context: ./discovery-service
+      dockerfile: Dockerfile
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    networks:
+      - amount-service-network
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+
+    ports:
+      - "8070:8070"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_INSTANCE_INSTANCE_ID: "api-gateway:8080"
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+
+    depends_on:
+      - discovery-service
+      - amount-service-1
+      - amount-service-2
+
+    networks:
+      - amount-service-network
+
+  redis:
+    image: redis:7-alpine
+
+    networks:
+     - amount-service-network
+
+  amount-service-1:
+    build:
+      context: ./amount-service
+      dockerfile: Dockerfile
+
+    ports:
+      - "8855:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+      APP_INSTANCE_NAME: "amount-service-1:8080"
+
+      EUREKA_INSTANCE_INSTANCE_ID: "amount-service-1:8080"
+
+      EUREKA_INSTANCE_HOSTNAME: amount-service-1
+
+    depends_on:
+      - discovery-service
+      - redis
+
+    networks:
+      - amount-service-network
+
+
+  amount-service-2:
+    build:
+      context: ./amount-service
+      dockerfile: Dockerfile
+
+    ports:
+      - "8856:8080"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      APP_INSTANCE_NAME: "amount-service-2:8080"
+      EUREKA_INSTANCE_INSTANCE_ID: "amount-service-2:8080"
+      EUREKA_INSTANCE_HOSTNAME: amount-service-2
+
+    depends_on:
+      - discovery-service
+      - redis
+
+    networks:
+      - amount-service-network
+
+
+networks:
+  amount-service-network:
+    driver: bridge
